@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Learning with Joy — Special Needs Prototype</title>
+  <style>
+    :root{--bg:#0b1220;--card:#0f1730;--muted:#b6c3e6;--accent:#6ee7ff;--accent2:#8b5cf6}
+    *{box-sizing:border-box}
+    body{margin:0; font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Arial; background:linear-gradient(180deg,#071021 0%, #081028 100%); color:#e8f3ff;}
+    header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.03)}
+    .logo{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));font-weight:900}
+    main{max-width:1100px;margin:20px auto;padding:12px}
+    .grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,0)); border:1px solid rgba(255,255,255,.04); padding:14px;border-radius:12px}
+    h2{margin:0 0 8px}
+    .muted{color:var(--muted)}
+    textarea,input,select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.05);background:#07102a;color:inherit}
+    .row{display:flex;gap:8px}
+    .btn{cursor:pointer;padding:8px 10px;border-radius:8px;border:0;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#021224;font-weight:700}
+    .small{padding:6px 8px;font-size:.9rem}
+    .lesson-card{display:grid;gap:8px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .quiz-item{background:rgba(255,255,255,.02);padding:10px;border-radius:8px;margin-bottom:8px}
+    .progress{height:12px;background:#07102a;border-radius:999px;overflow:hidden}
+    .progress>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0}
+    .ls-meta{display:flex;justify-content:space-between;align-items:center}
+    footer{max-width:1100px;margin:18px auto;color:var(--muted);font-size:.9rem}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">LJ</div>
+    <div>
+      <div style="font-weight:800">Learning with Joy</div>
+      <div class="muted" style="font-size:.85rem">Special needs teaching prototype • Hugging Face integrated</div>
+    </div>
+  </header>
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="huggy.html">Questiontime</a>
+  </nav>
+
+  <main>
+    <div class="grid">
+      <section class="card">
+        <h2>Lesson Player</h2>
+        <div class="lesson-card">
+          <div class="ls-meta">
+            <div>
+              <strong id="lessonTitle">Welcome Lesson</strong>
+              <div class="muted" id="lessonLevel">Level: 1 • Adaptive</div>
+            </div>
+            <div class="controls">
+              <button class="btn small" id="prevLesson">Prev</button>
+              <button class="btn small" id="nextLesson">Next</button>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex;gap:12px;margin-top:6px;align-items:flex-start">
+              <div style="flex:1">
+                <textarea id="lessonText">Welcome! This app shows how to create simplified lessons, generate quizzes, and use Hugging Face to help adapt content for learners with special needs.</textarea>
+              </div>
+              <div style="width:220px;display:flex;flex-direction:column;gap:8px">
+                <label class="muted">Hugging Face Token</label>
+                <input id="hfToken" placeholder="hf_..." />
+                <select id="hfAction">
+                  <option value="simplify">Simplify text (summarize)</option>
+                  <option value="generate_quiz">Generate Quiz (MCQs)</option>
+                  <option value="explain">Explain in simple steps</option>
+                </select>
+                <button class="btn" id="runHf">Run HF</button>
+                <div class="muted" id="hfStatus"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:10px;align-items:center">
+            <button class="btn" id="speakBtn">🔊 Read Aloud</button>
+            <button class="btn" id="listenBtn">🎤 Answer by Voice</button>
+            <button class="btn" id="saveLesson">💾 Save Lesson</button>
+            <div style="flex:1"></div>
+            <div style="width:220px">
+              <div class="muted">Progress</div>
+              <div class="progress"><span id="lessonProg"></span></div>
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid rgba(255,255,255,.03);margin:12px 0">
+
+          <div>
+            <h3 style="margin:0 0 8px">Generated Quiz</h3>
+            <div id="quizArea"></div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn" id="gradeQuiz">Grade Quiz</button>
+              <button class="btn" id="regenQuiz">Regenerate Quiz</button>
+              <button class="btn" id="clearAnswers">Clear Answers</button>
+              <div style="flex:1"></div>
+              <button class="btn" id="exportStudent">Export Student Data</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <h2>Student Profile</h2>
+        <div style="display:grid;gap:8px">
+          <input id="studentName" placeholder="Learner name" />
+          <label class="muted">Level</label>
+          <select id="studentLevel"><option>1</option><option>2</option><option>3</option></select>
+
+          <div class="muted">Streak</div>
+          <div id="streak">0 days</div>
+
+          <div class="muted">Adaptive Difficulty</div>
+          <div id="difficulty">Normal</div>
+
+          <hr style="border:none;border-top:1px solid rgba(255,255,255,.03)">
+
+          <h3>Assessments</h3>
+          <div id="assessList" style="max-height:260px;overflow:auto"></div>
+
+          <hr style="border:none;border-top:1px solid rgba(255,255,255,.03)">
+
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="addLesson">+ New Lesson</button>
+            <button class="btn" id="resetData">Reset</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    Prototype — runs fully in the browser. Hugging Face calls use the Inference API (client-side). Do not share tokens publicly.
+  </footer>
+
+  <script>
+    // Simple prototype state and persistence
+    const LS = 'lnjoy-v1';
+    const defaultState = {
+      student: { name:'Learner', level:1, streak:0, difficulty:'normal' },
+      lessons: [
+        { id:'l1', title:'Welcome Lesson', text:'Apples are fruits. They can be red or green. Eating fruits helps you stay healthy.', progress:0 }
+      ],
+      currentLessonIndex: 0,
+      assessments: []
+    };
+
+    let state = JSON.parse(localStorage.getItem(LS) || 'null') || defaultState;
+
+    // Helpers
+    const $ = (s, r=document) => r.querySelector(s);
+    const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+
+    function save(){ localStorage.setItem(LS, JSON.stringify(state)); }
+
+    // Renderers
+    function renderLesson(){
+      const lesson = state.lessons[state.currentLessonIndex];
+      if(!lesson) return;
+      $('#lessonTitle').textContent = lesson.title;
+      $('#lessonText').value = lesson.text;
+      $('#lessonLevel').textContent = 'Level: ' + state.student.level + ' • Adaptive';
+      $('#lessonProg').style.width = (lesson.progress || 0) + '%';
+    }
+
+    function renderProfile(){
+      $('#studentName').value = state.student.name;
+      $('#studentLevel').value = state.student.level;
+      $('#streak').textContent = state.student.streak + ' days';
+      $('#difficulty').textContent = state.student.difficulty;
+      renderAssessments();
+    }
+
+    function renderAssessments(){
+      const wrap = $('#assessList'); wrap.innerHTML = '';
+      state.assessments.slice().reverse().forEach(a=>{
+        const div = document.createElement('div'); div.style.padding='8px'; div.style.borderBottom='1px solid rgba(255,255,255,.03)';
+        div.innerHTML = `<div style="font-weight:700">${a.title}</div><div class="muted">Score: ${a.score}% • ${a.date}</div>`;
+        wrap.appendChild(div);
+      });
+    }
+
+    // Quiz UI builder
+    function buildQuiz(questions){
+      const qa = $('#quizArea'); qa.innerHTML = '';
+      questions.forEach((q, idx)=>{
+        const el = document.createElement('div'); el.className='quiz-item';
+        el.innerHTML = `<div style="font-weight:700">${idx+1}. ${q.question}</div>`;
+        q.options.forEach(opt=>{
+          const id = `q${idx}-${Math.random().toString(36).slice(2,7)}`;
+          const but = document.createElement('div');
+          but.innerHTML = `<label style='display:block;margin-top:6px'><input type='radio' name='q${idx}' value='${opt}'/> ${opt}</label>`;
+          el.appendChild(but);
+        });
+        qa.appendChild(el);
+      });
+    }
+
+    // Basic question generator (fallback) — extracts simple Qs from sentences
+    function fallbackGenerateQuiz(text){
+      const sents = text.split(/[\.\?!]\s+/).filter(Boolean);
+      const qs = [];
+      for(let i=0;i<Math.min(3,sents.length);i++){
+        const sent = sents[i];
+        const words = sent.split(/\s+/).filter(w=>w.length>3);
+        const key = words[Math.floor(words.length/2)] || words[0] || 'something';
+        qs.push({ question: `Which of these is mentioned in: "${sent.trim()}"?`, options:[key, 'banana', 'car'], answer: key });
+      }
+      return qs;
+    }
+
+    // Grade quiz
+    function gradeQuiz(questions){
+      let correct=0; let total=questions.length;
+      questions.forEach((q, i)=>{
+        const radios = document.getElementsByName('q'+i);
+        let val = null; for(const r of radios) if(r.checked) val=r.value;
+        if(val === q.answer) correct++;
+      });
+      const score = total? Math.round((correct/total)*100) : 0;
+      const rec = { title: `Quiz: ${state.lessons[state.currentLessonIndex].title}`, score, date: new Date().toISOString().slice(0,10) };
+      state.assessments.push(rec);
+      // adjust difficulty simply
+      if(score < 60) state.student.difficulty = 'easier';
+      else if(score < 85) state.student.difficulty = 'normal';
+      else state.student.difficulty = 'harder';
+      // update lesson progress
+      state.lessons[state.currentLessonIndex].progress = Math.min(100, (state.lessons[state.currentLessonIndex].progress || 0) + Math.round(score/10));
+      save(); renderProfile(); renderLesson();
+      alert(`Score: ${score}%`);
+    }
+
+    // Hugging Face helpers
+    const HF_MODELS = {
+      'simplify': 'facebook/bart-large-cnn', // summarization
+      'generate_quiz': 'google/flan-t5-base', // instruction-following
+      'explain': 'google/flan-t5-small'
+    };
+
+    async function callHf(model, inputs, token){
+      const res = await fetch(`https://api-inference.huggingface.co/models/${model}`,{
+        method:'POST', headers:{ 'Authorization': `Bearer ${token}`, 'Content-Type':'application/json' }, body: JSON.stringify(inputs)
+      });
+      if(!res.ok){ const txt = await res.text(); throw new Error(`${res.status}: ${txt}`); }
+      return await res.json();
+    }
+
+    // Parse generated quiz from HF — we instruct the model to output a simple JSON (but parsing may fail)
+    function tryParseQuiz(text){
+      // attempt to find a JSON object in text
+      const js = text.match(/\{[\s\S]*\}/);
+      if(js){ try{ return JSON.parse(js[0]); }catch(e){} }
+      // try to parse naive format
+      const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+      const qs=[]; let cur=null;
+      lines.forEach(l=>{
+        if(/^\d+\./.test(l)){ if(cur) qs.push(cur); cur={question:l.replace(/^\d+\.\s*/,'').trim(), options:[], answer:null}; }
+        else if(/^\-\s*/.test(l) || /^\*\s*/.test(l)){ const opt = l.replace(/^[-*]\s*/,'').trim(); if(cur) cur.options.push(opt); }
+        else if(/^Answer\:?/i.test(l)){ if(cur) cur.answer = l.split(':').slice(1).join(':').trim(); }
+      }); if(cur) qs.push(cur);
+      // default answer assignment if missing
+      qs.forEach(q=>{ if(!q.answer) q.answer = q.options[0]||''; });
+      return qs;
+    }
+
+    // Event wiring
+    $('#saveLesson').addEventListener('click', ()=>{
+      const lesson = state.lessons[state.currentLessonIndex];
+      lesson.text = $('#lessonText').value; lesson.title = $('#lessonTitle').textContent || lesson.title; save(); alert('Saved');
+    });
+
+    $('#addLesson').addEventListener('click', ()=>{
+      const id = 'l'+(Math.random().toString(36).slice(2,8));
+      state.lessons.push({ id, title: 'New Lesson', text: 'Write lesson content here.', progress:0 });
+      state.currentLessonIndex = state.lessons.length-1; save(); renderLesson();
+    });
+
+    $('#prevLesson').addEventListener('click', ()=>{ if(state.currentLessonIndex>0) state.currentLessonIndex--; save(); renderLesson(); });
+    $('#nextLesson').addEventListener('click', ()=>{ if(state.currentLessonIndex < state.lessons.length-1) state.currentLessonIndex++; save(); renderLesson(); });
+
+    $('#studentName').addEventListener('change', e=>{ state.student.name = e.target.value; save(); });
+    $('#studentLevel').addEventListener('change', e=>{ state.student.level = Number(e.target.value); save(); renderLesson(); });
+
+    $('#resetData').addEventListener('click', ()=>{ if(confirm('Reset all data?')){ state = JSON.parse(JSON.stringify(defaultState)); save(); renderLesson(); renderProfile(); } });
+
+    // Text to speech
+    $('#speakBtn').addEventListener('click', ()=>{
+      const t = $('#lessonText').value;
+      if(!window.speechSynthesis) return alert('SpeechSynthesis not supported');
+      const u = new SpeechSynthesisUtterance(t); u.lang='en-US'; u.rate=0.9; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    });
+
+    // Listen (speech-to-text) for answers — uses Web Speech API
+    let recognition=null;
+    if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
+      const SR = window.SpeechRecognition||window.webkitSpeechRecognition; recognition = new SR(); recognition.lang='en-US'; recognition.interimResults=false;
+      recognition.onresult = (ev)=>{
+        const txt = ev.results[0][0].transcript;
+        // Put recognized text into the first empty radio group as chosen answer (simple heuristic)
+        const radios = $$('input[type=radio]'); if(radios.length){
+          // find first group with any radio value containing recognized word
+          const words = txt.split(/\s+/).map(w=>w.toLowerCase());
+          for(let i=0;i<100;i++){
+            const group = document.getElementsByName('q'+i); if(!group || group.length===0) break;
+            for(const r of group){ if(words.some(w=> r.value.toLowerCase().includes(w))){ r.checked=true; save(); return; } }
+          }
+        }
+        alert('Heard: ' + txt);
+      };
+    }
+
+    $('#listenBtn').addEventListener('click', ()=>{
+      if(!recognition) return alert('Speech recognition not supported in this browser');
+      recognition.start();
+    });
+
+    // Grade
+    $('#gradeQuiz').addEventListener('click', ()=>{
+      // rebuild questions from current quiz DOM to find answers
+      const questions = []; const items = $$('#quizArea .quiz-item');
+      items.forEach((it, idx)=>{
+        const qtext = it.querySelector('div').textContent.trim();
+        const opts = Array.from(it.querySelectorAll('input[type=radio]')).map(r=>r.value);
+        // try to recover answer from state.savedQuiz if present
+        const saved = state._lastGeneratedQuiz || [];
+        const ans = saved[idx] ? saved[idx].answer : (saved[idx] ? saved[idx].answer : opts[0]);
+        questions.push({question: qtext, options: opts, answer: ans});
+      });
+      gradeQuiz(questions);
+    });
+
+    $('#clearAnswers').addEventListener('click', ()=>{ $$('input[type=radio]').forEach(r=>r.checked=false); });
+
+    $('#exportStudent').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (state.student.name||'student') + '-data.json'; a.click(); URL.revokeObjectURL(a.href);
+    });
+
+    $('#regenQuiz').addEventListener('click', ()=>{ $('#runHf').click(); });
+
+    // Run Hugging Face actions
+    $('#runHf').addEventListener('click', async ()=>{
+      const token = $('#hfToken').value.trim(); if(!token) return alert('Paste your Hugging Face token in the right column');
+      const action = $('#hfAction').value; const text = $('#lessonText').value;
+      $('#hfStatus').textContent = 'Running…';
+      try{
+        if(action === 'simplify'){
+          const model = HF_MODELS['simplify'];
+          const out = await callHf(model, { inputs: text }, token);
+          // Inference API often returns array
+          const summary = Array.isArray(out) ? (out[0]?.summary_text||JSON.stringify(out)) : (out.summary_text || JSON.stringify(out));
+          $('#lessonText').value = summary;
+          $('#hfStatus').textContent = 'Simplified ✓';
+        } else if(action === 'explain'){
+          const model = HF_MODELS['explain'];
+          const prompt = `Explain the following in 3 simple numbered steps for a young learner:\n\n${text}`;
+          const out = await callHf(model, { inputs: prompt }, token);
+          const txt = Array.isArray(out)?(out[0]?.generated_text||JSON.stringify(out)): (out.generated_text||JSON.stringify(out));
+          alert('Explanation:\n\n' + txt);
+          $('#hfStatus').textContent = 'Explanation generated';
+        } else if(action === 'generate_quiz'){
+          const model = HF_MODELS['generate_quiz'];
+          // Instruct model to output a JSON array of {question, options:[..], answer}
+          const prompt = `Create 3 multiple-choice questions (JSON array) from the text below. Output strictly valid JSON. Each item: {"question":"..","options":["..","..",".."],"answer":".."}\n\nText:\n${text}`;
+          const out = await callHf(model, { inputs: prompt, options:{wait_for_model: true} }, token);
+          // model might return array with generated_text or a direct string
+          let generated = '';
+          if(Array.isArray(out)) generated = out[0]?.generated_text || out[0]?.text || JSON.stringify(out);
+          else generated = out.generated_text || out[0] || JSON.stringify(out);
+          // parse
+          let qs = tryParseQuiz(typeof generated === 'string' ? generated : JSON.stringify(generated));
+          if(!qs || qs.length===0) qs = fallbackGenerateQuiz(text);
+          // normalize: ensure options and answer exist
+          qs = qs.map(q=>({ question: q.question || q.q || 'Question', options: q.options && q.options.length? q.options : [q.answer||'A','B','C'], answer: q.answer || (q.options && q.options[0]) || '' }));
+          state._lastGeneratedQuiz = qs; save(); buildQuiz(qs);
+          $('#hfStatus').textContent = 'Quiz generated';
+        }
+      }catch(err){ console.error(err); $('#hfStatus').textContent = 'Error: ' + String(err).slice(0,80); alert('HF Error: ' + err.message); }
+    });
+
+    // Initial setup
+    renderLesson(); renderProfile();
+
+  </script>
+</body>
+</html>
